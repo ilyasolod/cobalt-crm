@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  MANAGER
+  MASTER
+}
+
+enum OrderStatus {
+  NEW
+  CONFIRMED
+  IN_PROGRESS
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PREPAID
+  PAID
+}
+
+model Studio {
+  id           String          @id @default(cuid())
+  slug         String          @unique
+  name         String
+  address      String          @default("")
+  whatsapp     String          @default("")
+  ownerEmail   String          @default("")
+  openTime     String          @default("09:00")
+  closeTime    String          @default("20:00")
+  boxesCount   Int             @default(3)
+  slotStepMin  Int             @default(30)
+  maxDaysAhead Int             @default(30)
+  monthlyGoal  Int             @default(1500000)
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  users        User[]
+  services     Service[]
+  orders       Order[]
+  blocks       ScheduleBlock[]
+  auditLogs    AuditLog[]
+}
+
+model User {
+  id                  String         @id @default(cuid())
+  studioId            String
+  username            String         @unique
+  email               String?
+  displayName         String
+  passwordHash        String
+  role                UserRole       @default(ADMIN)
+  isActive            Boolean        @default(true)
+  failedLoginAttempts Int            @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  // Incremented on password change / logout / refresh-token reuse to revoke outstanding access JWTs
+  tokenVersion        Int            @default(0)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  studio              Studio         @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  refreshTokens       RefreshToken[]
+  auditLogs           AuditLog[]
+
+  @@index([studioId])
+}
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  userAgent  String?
+  ipAddress  String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  studioId    String
+  name        String
+  price       Int
+  durationMin Int      @default(120)
+  description String   @default("")
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  studio      Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  @@index([studioId, active])
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  studioId      String
+  orderCode     String
+  date          String // YYYY-MM-DD
+  time          String // HH:mm
+  endTime       String // HH:mm
+  clientName    String
+  clientPhone   String
+  car           String        @default("")
+  services      String[]
+  totalPrice    Int           @default(0)
+  status        OrderStatus   @default(NEW)
+  paymentStatus PaymentStatus @default(UNPAID)
+  master        String        @default("")
+  comment       String        @default("")
+  note          String        @default("")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  studio        Studio        @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  @@unique([studioId, orderCode])
+  @@index([studioId, date])
+  @@index([studioId, status])
+  @@index([studioId, clientPhone])
+}
+
+model ScheduleBlock {
+  id        String   @id @default(cuid())
+  studioId  String
+  date      String // YYYY-MM-DD
+  startTime String   @default("")
+  endTime   String   @default("")
+  reason    String   @default("Занято")
+  createdAt DateTime @default(now())
+
+  studio    Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+
+  @@index([studioId, date])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  studioId   String
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  ipAddress  String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  studio     Studio   @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([studioId, createdAt])
+}

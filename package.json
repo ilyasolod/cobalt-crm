@@ -1,0 +1,23 @@
+{
+  "name": "detailing-crm-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant Detailing Studio CRM (Next.js + NestJS + PostgreSQL + TypeScript)",
+  "scripts": {
+    "dev:web": "pnpm --filter @crm/web dev",
+    "dev:api": "pnpm --filter @crm/api start:dev",
+    "build": "pnpm --filter @crm/api build && pnpm --filter @crm/web build",
+    "build:web": "pnpm --filter @crm/web build",
+    "build:api": "pnpm --filter @crm/api build",
+    "typecheck": "pnpm --filter @crm/api typecheck && pnpm --filter @crm/web typecheck",
+    "db:generate": "pnpm --filter @crm/api prisma:generate",
+    "db:migrate": "pnpm --filter @crm/api prisma:migrate",
+    "db:seed": "pnpm --filter @crm/api prisma:seed",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

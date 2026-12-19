@@ -1,0 +1,31 @@
+{
+  "name": "@crm/web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-tenant Detailing CRM Web App (Next.js + TypeScript + Tailwind v4)",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build && node scripts/generate-headers.mjs",
+    "typecheck": "tsc --noEmit",
+    "start": "next start --port 3000"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.511.0",
+    "motion": "^12.16.0",
+    "next": "^15.3.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "sonner": "^2.0.5",
+    "tailwind-merge": "^3.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.8",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "postcss": "^8.5.4",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3"
+  }
+}

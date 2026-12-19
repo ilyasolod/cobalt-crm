@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cobalt-crm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-crm_user}
+      # No insecure default: `docker compose up` fails until real secrets are provided in .env
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-detailing_crm}
+    ports:
+      # Bound to loopback only: the database must never be reachable from the public internet.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-crm_user} -d ${POSTGRES_DB:-detailing_crm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: cobalt-crm-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-crm_user}:${POSTGRES_PASSWORD:?Set a strong POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-detailing_crm}?schema=public
+      CORS_ORIGIN: ${CORS_ORIGIN:?Set CORS_ORIGIN (https://your-frontend-domain) in .env}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set a random 32+ char JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set a random 32+ char JWT_REFRESH_SECRET in .env}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+      JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS:-7}
+      THROTTLE_TTL_MS: ${THROTTLE_TTL_MS:-60000}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-120}
+      # Leave false when the API port is exposed directly; set to 1 when behind Nginx/Cloudflare.
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    ports:
+      # Loopback only: publish to the internet through a TLS-terminating reverse proxy.
+      - "127.0.0.1:4000:4000"
+
+volumes:
+  pgdata:
